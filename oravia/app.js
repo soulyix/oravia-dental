@@ -194,27 +194,58 @@ function renderServices(changed=false){let idx=O.categories.findIndex(x=>x[0]===
     });
   } else $('#categories').innerHTML=O.categories.map(c=>`<button class="${c[0]===cat?'active':''}" data-cat="${c[0]}" aria-pressed="${c[0]===cat}">${e(c[lang==='ru'?1:2])}</button>`).join('');$('#categoryNumber').textContent=String(idx+1).padStart(2,'0');$('#categoryName').textContent=O.categories[idx][lang==='ru'?1:2];if(changed) showServicePhoto(cat, $('#categoryName').textContent);
   else $('.service-art img').src=`assets/${cat}.webp`;$('.service-art img').alt=O.categories[idx][lang==='ru'?1:2];let list=db.services.filter(s=>s.cat===cat);$('#serviceList').innerHTML=list.length?list.map(s=>`<div class="service-row"><div><b>${e(name(s))}</b><p>${tr('Ориентировочная цена','Болжамды баға')}</p></div><div class="price">${tr('от','бастап')} ${m(s.price)}<button aria-label="${e(tr('Добавить в расчёт','Есепке қосу')+': '+name(s))}" data-add="${e(s.id)}">+</button></div></div>`).join(''):`<p>${tr('Нет услуг','Қызмет жоқ')}</p>`;$$('[data-cat]').forEach(b=>b.onclick=()=>changeCategory(b));$$('[data-add]').forEach(b=>b.onclick=()=>{if(addItem(b.dataset.add,1,'base'))toast(tr('Добавлено в расчёт','Есепке қосылды'))})}
-function materials(){let service=db.services.find(s=>s.id===$('#calcService').value),v=$('#calcMaterial').value;$('#calcMaterial').innerHTML=`<option value="base">${tr('Базовый вариант','Негізгі нұсқа')}</option>${service?.variant?`<option value="plus">${tr('Другой материал (+35%)','Басқа материал (+35%)')}</option>`:''}`;if(service?.variant&&v==='plus')$('#calcMaterial').value=v;$('#calcMaterial').disabled=!service?.variant}
+function materialLabel(value){
+  return value==='plus'?tr('Альтернативный вариант (+35%)','Балама нұсқа (+35%)'):tr('Стандартный вариант','Стандартты нұсқа');
+}
+function materials(){
+  const service=db.services.find(s=>s.id===$('#calcService').value);
+  const select=$('#calcMaterial'), previous=select.value, available=Boolean(service?.variant);
+  select.innerHTML=['base',...(available?['plus']:[])].map(value=>`<option value="${value}">${e(materialLabel(value))}</option>`).join('');
+  select.value=available&&previous==='plus'?'plus':'base';
+  select.disabled=!available;
+  $('#calcMaterialField').inert=!available;
+  $('#calcForm').classList.toggle('has-material',available);
+  calcPicker(select,'calcMaterialPicker',false);
+}
 function unit(s,v){return Math.round(Number(s.price)*(v==='plus'&&s.variant?135:100)/100)}
 function addItem(id,q,v){let s=db.services.find(s=>s.id===id);if(!s||!Number.isInteger(q)||q<1||q>10||!Number.isFinite(Number(s.price))){toast(tr('Проверьте услугу и количество','Қызметті және санын тексеріңіз'));return false}v=s.variant&&v==='plus'?'plus':'base';let x=basket.find(x=>x.id===id&&x.v===v);if(x){if(x.q+q>10){toast(tr('Не более 10 единиц одной позиции','Бір процедураны 10 ретке дейін қосуға болады'));return false}x.q+=q}else basket.push({id,q,v});renderCalc();return true}
-function calcPicker(){
-  const select=$('#calcService');
-  $('#calcPicker')?.remove();
+function calcPicker(select=$('#calcService'),id='calcPicker',searchable=true){
+  document.getElementById(id)?.remove();
   select.hidden=true;
   const picker=document.createElement('details');
-  picker.id='calcPicker';
+  picker.id=id;
   picker.className='calc-picker';
   const label=select.selectedOptions[0]?.textContent||tr('Выберите процедуру','Процедураны таңдаңыз');
-  picker.innerHTML=`<summary>${e(label)}</summary><div class="picker-menu"><input type="search" aria-label="${tr('Поиск процедуры','Процедураны іздеу')}" placeholder="${tr('Поиск процедуры…','Процедураны іздеу…')}"><div class="picker-options">${[...select.options].map(o=>`<button type="button" data-value="${e(o.value)}" aria-pressed="${o.selected}">${e(o.textContent)}</button>`).join('')}</div><p hidden>${tr('Ничего не найдено','Ештеңе табылмады')}</p></div>`;
+  picker.innerHTML=`<summary><span>${e(label)}</span></summary><div class="picker-menu">${searchable?`<input type="search" aria-label="${tr('Поиск процедуры','Процедураны іздеу')}" placeholder="${tr('Поиск процедуры…','Процедураны іздеу…')}">`:''}<div class="picker-options">${[...select.options].map(o=>`<button type="button" data-value="${e(o.value)}" aria-pressed="${o.selected}"><span>${e(o.textContent)}</span></button>`).join('')}</div>${searchable?`<p hidden>${tr('Ничего не найдено','Ештеңе табылмады')}</p>`:''}</div>`;
   select.after(picker);
   const search=picker.querySelector('input');
   const buttons=[...picker.querySelectorAll('button')];
-  search.oninput=()=>{buttons.forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));picker.querySelector('p').hidden=buttons.some(b=>!b.hidden)};
-  picker.ontoggle=()=>{if(picker.open)search.focus()};
+  if(search)search.oninput=()=>{buttons.forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(search.value.trim().toLowerCase()));picker.querySelector('p').hidden=buttons.some(b=>!b.hidden)};
+  picker.ontoggle=()=>{if(picker.open){$$('#calcForm .calc-picker[open]').forEach(other=>{if(other!==picker)other.open=false});search?.focus()}};
   picker.onkeydown=ev=>{if(ev.key==='Escape'){picker.open=false;picker.querySelector('summary').focus()}if(ev.key==='Enter'&&ev.target===search)ev.preventDefault()};
-  buttons.forEach(b=>b.onclick=()=>{select.value=b.dataset.value;$('#calcMaterial').value='base';materials();picker.querySelector('summary').textContent=b.textContent;buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));picker.open=false;picker.querySelector('summary').focus()});
+  buttons.forEach(b=>b.onclick=()=>{
+    const changed=select.value!==b.dataset.value;
+    select.value=b.dataset.value;
+    if(changed&&searchable){$('#calcMaterial').value='base';materials()}
+    picker.querySelector('summary span').textContent=b.textContent;
+    buttons.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+    picker.open=false;
+    picker.querySelector('summary').focus();
+  });
 }
-function renderCalc(){let prev=$('#calcService').value;$('#calcService').innerHTML=O.categories.map(c=>`<optgroup label="${e(c[lang==='ru'?1:2])}">${db.services.filter(s=>s.cat===c[0]).map(s=>`<option value="${e(s.id)}">${e(name(s))} · ${m(Number(s.price))}</option>`).join('')}</optgroup>`).join('');if(db.services.some(s=>s.id===prev))$('#calcService').value=prev;materials();calcPicker();basket=basket.filter(x=>db.services.some(y=>y.id===x.id));let total=0;$('#calcItems').innerHTML=basket.map((x,i)=>{let s=db.services.find(y=>y.id===x.id);let price=unit(s,x.v)*x.q;total+=price;return `<div class="calc-item"><div><b>${e(name(s))}</b><p>${m(unit(s,x.v))} · ${x.v==='plus'&&s.variant?tr('другой материал','басқа материал'):tr('базовый вариант','негізгі нұсқа')}</p></div><div class="qty-control"><button type="button" data-delta="-1" data-index="${i}" aria-label="${tr('Уменьшить','Азайту')}" ${x.q===1?'disabled':''}>−</button><span>${x.q}</span><button type="button" data-delta="1" data-index="${i}" aria-label="${tr('Увеличить','Арттыру')}" ${x.q===10?'disabled':''}>+</button></div><b class="item-price">${m(price)}</b><button type="button" aria-label="${tr('Удалить','Жою')}" data-remove="${i}">×</button></div>`}).join('')||`<div class="calc-empty"><b>${tr('Пока ничего не добавлено','Әзірге ештеңе қосылмады')}</b><p>${tr('Выберите процедуру выше, чтобы увидеть расчёт.','Есепті көру үшін жоғарыдан процедураны таңдаңыз.')}</p></div>`;$('#total').textContent=m(total);$('#clearCalc').disabled=!basket.length;$$('[data-remove]').forEach(b=>b.onclick=()=>{basket.splice(+b.dataset.remove,1);renderCalc()});$$('[data-delta]').forEach(b=>b.onclick=()=>{let x=basket[+b.dataset.index];x.q=Math.max(1,Math.min(10,x.q+Number(b.dataset.delta)));renderCalc()})}$('#clearCalc').onclick=()=>{basket=[];renderCalc()};$('#calcService').onchange=materials;$('#calcForm').onsubmit=ev=>{ev.preventDefault();addItem($('#calcService').value,Number($('#calcQty').value),$('#calcMaterial').value)};
+document.addEventListener('click',event=>{
+  $$('#calcForm .calc-picker[open]').forEach(picker=>{if(!picker.contains(event.target))picker.open=false});
+});
+function updateCalcQuantity(){
+  const quantity=Number($('#calcQty').value);
+  $('#calcMinus').disabled=quantity<=1;
+  $('#calcPlus').disabled=quantity>=10;
+  $('#calcMinus').setAttribute('aria-label',tr('Уменьшить количество','Санын азайту'));
+  $('#calcPlus').setAttribute('aria-label',tr('Увеличить количество','Санын көбейту'));
+}
+$('#calcMinus').onclick=()=>{if(Number($('#calcQty').value)>1)$('#calcQty').stepDown();updateCalcQuantity()};
+$('#calcPlus').onclick=()=>{if(Number($('#calcQty').value)<10)$('#calcQty').stepUp();updateCalcQuantity()};
+function renderCalc(){let prev=$('#calcService').value;$('#calcService').innerHTML=O.categories.map(c=>`<optgroup label="${e(c[lang==='ru'?1:2])}">${db.services.filter(s=>s.cat===c[0]).map(s=>`<option value="${e(s.id)}">${e(name(s))} · ${m(Number(s.price))}</option>`).join('')}</optgroup>`).join('');if(db.services.some(s=>s.id===prev))$('#calcService').value=prev;materials();calcPicker();updateCalcQuantity();basket=basket.filter(x=>db.services.some(y=>y.id===x.id));let total=0;$('#calcItems').innerHTML=basket.map((x,i)=>{let s=db.services.find(y=>y.id===x.id);let price=unit(s,x.v)*x.q;total+=price;return `<div class="calc-item"><div><b>${e(name(s))}</b><p>${m(unit(s,x.v))} · ${materialLabel(x.v==='plus'&&s.variant?'plus':'base')}</p></div><div class="qty-control"><button type="button" data-delta="-1" data-index="${i}" aria-label="${tr('Уменьшить','Азайту')}" ${x.q===1?'disabled':''}>−</button><span>${x.q}</span><button type="button" data-delta="1" data-index="${i}" aria-label="${tr('Увеличить','Арттыру')}" ${x.q===10?'disabled':''}>+</button></div><b class="item-price">${m(price)}</b><button type="button" aria-label="${tr('Удалить','Жою')}" data-remove="${i}">×</button></div>`}).join('')||`<div class="calc-empty"><b>${tr('Пока ничего не добавлено','Әзірге ештеңе қосылмады')}</b><p>${tr('Выберите процедуру выше, чтобы увидеть расчёт.','Есепті көру үшін жоғарыдан процедураны таңдаңыз.')}</p></div>`;$('#total').textContent=m(total);$('#clearCalc').disabled=!basket.length;$$('[data-remove]').forEach(b=>b.onclick=()=>{basket.splice(+b.dataset.remove,1);renderCalc()});$$('[data-delta]').forEach(b=>b.onclick=()=>{let x=basket[+b.dataset.index];x.q=Math.max(1,Math.min(10,x.q+Number(b.dataset.delta)));renderCalc()})}$('#clearCalc').onclick=()=>{basket=[];renderCalc()};$('#calcService').onchange=()=>{$('#calcMaterial').value='base';materials()};$('#calcForm').onsubmit=ev=>{ev.preventDefault();addItem($('#calcService').value,Number($('#calcQty').value),$('#calcMaterial').value)};
 function renderTeam(){$('#teamGrid').innerHTML=db.doctors.map(d=>`<article class="doctor"><div class="doctor-art"><img loading="lazy" src="assets/${['doctor-1.svg','doctor-2.svg','doctor-3.svg'].includes(d.art)?d.art.replace('.svg','.webp'):'doctor-1.webp'}" alt="${tr('Вымышленный портрет','Ойдан шығарылған портрет')}"></div><div class="doctor-copy"><span class="muted">${e(spec(d))}</span><h3>${e(name(d))}</h3><p>${tr('Стаж','Еңбек өтілі')}: ${e(d.exp)} ${tr('лет','жыл')}</p><div class="doctor-actions"><button class="btn secondary" data-profile="${e(d.id)}">${tr('Подробнее','Толығырақ')}</button><button class="btn" data-doctor="${e(d.id)}">${t('book')}</button></div></div></article>`).join('');$$('[data-profile]').forEach(b=>b.onclick=()=>{let d=db.doctors.find(d=>d.id===b.dataset.profile);$('#profileContent').innerHTML=`<img class="profile-photo" src="assets/${['doctor-1.svg','doctor-2.svg','doctor-3.svg'].includes(d.art)?d.art.replace('.svg','.webp'):'doctor-1.webp'}" alt=""><h3>${e(name(d))}</h3><p style="margin:12px 0">${e(spec(d))} · ${e(d.exp)} ${tr('лет','жыл')}</p><p>${tr('Сведения о специалисте вымышлены.','Маман туралы мәліметтер ойдан шығарылған.')}</p><button class="btn" style="margin-top:20px" id="profileBook">${t('book')}</button>`;$('#profile').showModal();$('#profileBook').onclick=()=>{$('#profile').close();chooseDoctor(d.id)}});$$('[data-doctor]').forEach(b=>b.onclick=()=>chooseDoctor(b.dataset.doctor))}$('.close').onclick=()=>$('#profile').close();function chooseDoctor(id){delete booking.estimate;let d=db.doctors.find(d=>d.id===id);booking.doctor=id;booking.service=db.services.find(s=>d.cats.includes(s.cat))?.id||'';booking.time='';step=0;$('#bookingSuccess').hidden=true;$('#bookingForm').hidden=false;renderBooking();location.hash='booking'}
 $('#calculator .total-panel a').onclick=()=>{
   booking={service:basket[0]?.id||'',doctor:'',date:O.dateStr(),time:'',name:'',phone:'',contact:'call',estimate:basket.map(x=>({...x}))};

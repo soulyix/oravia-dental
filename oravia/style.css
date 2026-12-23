@@ -369,3 +369,122 @@ html[data-theme=dark] .hero {
 
 /* Improve readability of supporting copy. */
 .calc-item p, .choice small, .case-copy .muted, .review span { line-height: 1.5; }
+
+@media (max-width: 374px) {
+  #services .section-head h2 { font-size: clamp(28px, 9.2vw, 36px); overflow-wrap: anywhere; }
+}
+
+/* Calculator controls share the same surface, spacing and minimum height. */
+.calc-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 0;
+  align-items: start;
+}
+.calc-form > label:first-child { flex: 0 0 100%; }
+.calc-qty-field { display: grid; gap: 8px; font-size: 14px; font-weight: 500; flex: 1 1 124px; min-width: 0; }
+.calc-form.has-material .calc-qty-field { flex: 0 0 124px; }
+#calcMaterialField {
+  flex: 0 1 0;
+  min-width: 0;
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transition: flex-grow .25s var(--ease), margin .25s var(--ease),
+    opacity .2s var(--ease), max-height .25s var(--ease), visibility .25s;
+}
+.calc-form.has-material #calcMaterialField {
+  flex-grow: 2;
+  max-height: 180px;
+  margin-right: 12px;
+  opacity: 1;
+  visibility: visible;
+  overflow: visible;
+}
+.calc-form > label > :is(input, select, details) { min-width: 0; width: 100%; }
+.calc-form > .btn { flex: 0 0 100%; }
+#calcForm .calc-picker { padding: 0; border: 0; }
+#calcForm .calc-picker summary {
+  min-height: 68px;
+  padding: 12px 14px;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: border-color .2s, background .2s;
+}
+#calcForm .calc-picker summary span { min-width: 0; }
+#calcForm .calc-picker[open] summary { border-color: var(--accent); }
+#calcForm .calc-picker summary::after { transition: transform .2s; }
+#calcForm .calc-picker[open] summary::after { content: "⌄"; transform: rotate(180deg); }
+#calcForm .picker-menu {
+  width: 100%;
+  max-width: none;
+  background: var(--surface);
+  padding: 10px;
+}
+#calcForm .calc-picker[open] .picker-menu { animation: calc-menu-in .2s var(--ease) both; }
+@keyframes calc-menu-in {
+  from { opacity: 0; transform: translateY(-5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+#calcForm .picker-options button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+#calcForm .picker-options button[hidden] { display: none; }
+#calcForm .picker-options button[aria-pressed=true] { background: var(--surface2); }
+#calcForm .picker-options button[aria-pressed=true]::after { content: '✓'; color: var(--accent); flex: none; }
+#calcMaterialPicker .picker-options { margin-top: 0; }
+.calc-quantity {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 68px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.calc-quantity button {
+  flex: 0 0 36px;
+  height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface2);
+  color: var(--ink);
+  font-size: 20px;
+  line-height: 1;
+}
+.calc-quantity button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.calc-quantity #calcQty {
+  appearance: textfield;
+  min-width: 0;
+  flex: 1 1 0;
+  width: 0;
+  max-width: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.calc-quantity #calcQty::-webkit-inner-spin-button,
+.calc-quantity #calcQty::-webkit-outer-spin-button { appearance: none; }
+@media (max-width: 480px) {
+  .calc-form.has-material .calc-qty-field { flex: 1 1 124px; }
+  #calcMaterialField { display: none; transition: opacity .2s, visibility .2s, max-height .2s, display .2s allow-discrete; }
+  .calc-form.has-material #calcMaterialField { display: grid; flex: 0 0 100%; margin-right: 0; animation: calc-menu-in .2s var(--ease) both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #calcMaterialField, #calcForm .calc-picker summary, #calcForm .calc-picker summary::after { transition: none; }
+  #calcForm .calc-picker[open] .picker-menu, .calc-form.has-material #calcMaterialField { animation: none; }
+}
