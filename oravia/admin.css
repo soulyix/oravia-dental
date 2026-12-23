@@ -3,7 +3,7 @@
   --positive: #19775d;
   --attention: #99631e;
   --negative: #a84e52;
-  --quiet: #526c7e;
+  --quiet: #435e71;
   --primary: #176889;
   --primary-text: #fff;
   font-size: 14px;
@@ -13,7 +13,7 @@
   --positive: #80d1b2;
   --attention: #efc17d;
   --negative: #f3a7a9;
-  --quiet: #adc5d5;
+  --quiet: #bfd3e0;
   --primary: #77c4e2;
   --primary-text: #102c38;
 }
@@ -184,3 +184,5 @@
 .admin-body .calendar-grid .event.confirmed { border-left-color: var(--positive); }
 .admin-body .calendar-grid .event.cancelled { border-left-color: var(--negative); }
 .admin-body .calendar-grid .more-events { height: 24px; background: transparent; font-size: 11px; }
+
+.admin-table small, .panel-heading p, .workspace-info small { line-height: 1.5; }
