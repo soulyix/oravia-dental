@@ -358,3 +358,11 @@ html[data-theme=dark] .hero {
     #menu[aria-expanded=true]::after { translate: 0; rotate: -45deg; }
   }
 }
+
+.calc-picker {position:relative;min-width:0}
+.calc-picker summary {cursor:pointer;list-style:none;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:48px;font-size:14px}
+.calc-picker summary::after {content:'⌄';flex:none;color:var(--muted)}
+.picker-menu {position:absolute;top:calc(100% + 6px);left:0;width:max(100%, 260px);max-width:min(360px, 85vw);z-index:20;background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 8px 24px #0003}
+.picker-options {max-height:230px;overflow:auto;display:grid;gap:4px;margin-top:8px}
+.picker-options button {text-align:left;padding:10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);font-size:13px}
+.picker-options button:hover,.picker-options button[aria-pressed=true] {border-color:var(--accent)}
