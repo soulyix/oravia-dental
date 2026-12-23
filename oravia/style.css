@@ -289,3 +289,72 @@ html[data-theme=dark] .hero {
   .hero-stage::after { display: none; }
   .hero-visual { position: relative; top: auto; }
 }
+
+#lang { min-width: 50px; }
+@media (prefers-reduced-motion: no-preference) {
+  .awaiting-view:not(:focus-within) { opacity: 0; }
+  body { transition: none; }
+  ::view-transition-group(root) { animation-duration: 290ms; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: ease-in-out; }
+  #lang { view-transition-name: language; }
+  #theme { view-transition-name: theme; }
+  ::view-transition-group(language), ::view-transition-group(theme) { animation-duration: 180ms; }
+  nav a, .text-link { position: relative; transition: color .2s; }
+  nav a::after, .text-link::after {
+    content: ''; position: absolute; inset: auto 0 -3px; height: 1px;
+    background: var(--accent); transform-origin: left; scale: 0 1;
+    transition: scale .26s var(--ease);
+  }
+  :is(nav a,.text-link):is(:hover,:focus-visible)::after { scale: 1; }
+  button, .btn {
+    transition: background-color .2s, color .2s, border-color .2s, transform .2s,
+      translate .22s var(--ease), scale .18s, box-shadow .22s;
+  }
+  :is(button,.btn):active:not(:disabled) { scale: .965; }
+  .doctor, .service-row, .visit-card, .review {
+    transition: border-color .25s, transform .3s var(--ease), box-shadow .3s;
+  }
+  .doctor-art img, .about-art img { transition: scale .52s var(--ease); }
+  .service-row button, summary::after { transition: rotate .25s, background-color .2s, color .2s; }
+  details[open] summary::after { content: '+'; rotate: 135deg; }
+  details[open] p, dialog[open] { animation: settle .28s var(--ease); }
+  dialog[open]::backdrop { animation: veil .22s ease; }
+  .choice.active i, .category-list .active, #menu[aria-expanded=true] { animation: pulse-ring .36s ease-out; }
+  @keyframes pulse-ring {
+    from { box-shadow: 0 0 0 0 #62cce478; }
+    to { box-shadow: 0 0 0 7px #62cce400; }
+  }
+  @keyframes settle { from { opacity: 0; translate: 0 9px; } }
+  @keyframes veil { from { opacity: 0; } }
+  @media (hover:hover) and (pointer:fine) {
+    .btn:hover:not(:disabled), .icon-btn:hover, #lang:hover {
+      translate: 0 -2px; box-shadow: 0 5px 14px #0f405722;
+    }
+    .doctor:hover, .visit-card:hover, .review:hover {
+      transform: translateY(-4px); box-shadow: 0 12px 28px #103e5314;
+    }
+    .doctor:hover img, .about-art:hover img { scale: 1.035; }
+    .service-row:hover, .doctor:focus-within { border-color: var(--accent); }
+    .service-row button:hover { rotate: 90deg; }
+    :is(.category-list,.case-tabs) button:not(.active):hover { background: var(--surface2); }
+  }
+  @media (max-width:760px) {
+    .header nav {
+      display: flex; visibility: hidden; pointer-events: none; opacity: 0;
+      clip-path: inset(0 0 100% round 12px);
+      transition: clip-path .28s var(--ease), opacity .2s, visibility 0s .28s;
+    }
+    .header nav.open {
+      visibility: visible; pointer-events: auto; opacity: 1;
+      clip-path: inset(0 round 12px); transition-delay: 0s;
+    }
+    #menu { font-size: 0; position: relative; }
+    #menu::before, #menu::after {
+      content: ''; position: absolute; height: 1.5px; width: 17px;
+      background: currentColor; translate: 0 -3px; transition: translate .22s, rotate .24s;
+    }
+    #menu::after { translate: 0 3px; }
+    #menu[aria-expanded=true]::before { translate: 0; rotate: 45deg; }
+    #menu[aria-expanded=true]::after { translate: 0; rotate: -45deg; }
+  }
+}
